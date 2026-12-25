@@ -1,0 +1,39 @@
+name: Portable Swift test lab
+on:
+  push:
+    branches: [codex-test-lab]
+    paths:
+      - '.github/workflows/codex-test-lab.yml'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Swift package directory name
+        required: true
+        default: RingBuffer
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        if: runner.os == 'Windows'
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+      - name: Test Swift package
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package || 'RingBuffer' }}
+        run: |
+          swift --version
+          test -f "packages/$PACKAGE/Package.swift"
+          swift test --package-path "packages/$PACKAGE" --jobs 4
